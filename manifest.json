@@ -1,0 +1,9 @@
+{
+  "name": "Tracker Orari",
+  "short_name": "Orari",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#FFF200",
+  "theme_color": "#003399",
+  "icons":
+}

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="manifest" href="manifest.json">
+<title>Tracker Orari</title>
+<style>
+  body { font-family: Arial, sans-serif; padding: 10px; background: #FFF200; color: #003399; margin: 0; }
+  .day { margin-bottom: 12px; padding: 10px; border-radius: 12px; background: #FFF200; border: 2px solid #003399; }
+  .flags { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  select { font-size: 18px; padding: 5px; width: 35%; background: #FFF200; border: 2px solid #003399; border-radius: 6px; }
+  .note-btn { padding: 8px 12px; background: #003399; color: #FFF200; border: none; border-radius: 6px; }
+  .saldo { font-size: 16px; font-weight: bold; }
+  .note-box { display: none; width: 100%; margin-top: 10px; }
+  textarea { width: 100%; font-size: 16px; padding: 8px; border-radius: 8px; border: 2px solid #003399; min-height: 80px; }
+  .total-card { background: #003399; color: #FFF200; padding: 15px; border-radius: 12px; text-align: center; font-weight: bold; }
+  .reset-btn { font-size: 18px; padding: 12px; width: 100%; margin: 15px 0; background: #ff4444; color: #fff; border: none; border-radius: 10px; }
+</style>
+</head>
+<body>
+<h1>Orari Settimanale</h1>
+<div id="week-container"></div>
+<div class="total-card" id="weeklySaldo"></div>
+<button class="reset-btn" onclick="resetWeek()">Reset</button>
+<script>
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
+const days=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì'];
+const target=462;
+function load(){ const s=localStorage.getItem('wData'); return s?JSON.parse(s):{}; }
+let data=load();
+function init(){
+  const c=document.getElementById('week-container'); c.innerHTML='';
+  days.forEach(d=>{
+    if(!data[d]) data[d]={e:'08:00',x:'15:42',s:false,n:''};
+    const div=document.createElement('div'); div.className='day';
+    div.innerHTML=`<div class="flags"><label><input type="checkbox" ${data[d].s?'checked':''} onchange="up('${d}','s',this.checked)"> SMART</label><span>${d}</span></div>
+    <div class="row"><select onchange="up('${d}','e',this.value)">${opts(data[d].e)}</select><select onchange="up('${d}','x',this.value)">${opts(data[d].x)}</select><button class="note-btn" onclick="tn('${d}')">Note</button></div>
+    <span class="saldo" id="s-${d}"></span><div class="note-box" id="nb-${d}"><textarea oninput="un('${d}',this.value)">${data[d].n}</textarea></div>`;
+    c.appendChild(div);
+  }); calc();
+}
+function opts(curr){ let h=''; for(let i=7;i<=20;i++)for(let m=0;m<60;m+=15){let v=`${i.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}`; h+=`<option value="${v}" ${v==curr?'selected':''}>${v}</option>`;} return h; }
+function tn(d){ let b=document.getElementById('nb-'+d); b.style.display=b.style.display=='block'?'none':'block'; }
+function un(d,v){ data[d].n=v; localStorage.setItem('wData',JSON.stringify(data)); }
+function up(d,k,v){ data[d][k]=v; if(data[d].s){data[d].e='08:00';data[d].x='15:42';init();} localStorage.setItem('wData',JSON.stringify(data)); calc(); }
+function calc(){
+  let tot=0; days.forEach(d=>{
+    const w=(t(data[d].x)-t(data[d].e))-target; tot+=w;
+    const el=document.getElementById('s-'+d); el.innerText=`Saldo: ${w>=0?'+':''}${Math.floor(w/60)}h ${Math.abs(w%60)}m`;
+    el.style.color=w>=0?'green':'red';
+  });
+  document.getElementById('weeklySaldo').innerText=`Totale: ${tot>=0?'+':''}${Math.floor(tot/60)}h ${Math.abs(tot%60)}m`;
+}
+function t(v){ const [h,m]=v.split(':').map(Number); return h*60+m; }
+function resetWeek(){ if(confirm('Reset?')){localStorage.removeItem('wData');location.reload();}}
+init();
+</script>
+</body>
+</html>
